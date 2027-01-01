@@ -74,6 +74,18 @@ jobs:
             echo "No project key pushed; using the default signing key."
           fi
 
+      # A ZIP over 18 MB is too big to travel through the builder's API, so the branch
+      # carries its download address instead. Fetched under the same name, the step
+      # below cannot tell the difference. No such file → nothing happens here.
+      - name: Download large web content
+        if: steps.target.outputs.value != 'key'
+        run: |
+          if [ -f web_content.url ]; then
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+              --output web_content.zip "$(tr -d '[:space:]' < web_content.url)"
+            unzip -tq web_content.zip
+          fi
+
       # An app built from a picked HTML file / website ZIP carries its content in the
       # branch as web_content.zip. Unpack it into the app's assets so the runtime can
       # serve it locally (see LocalContent.kt). A website app pushes no such file and
